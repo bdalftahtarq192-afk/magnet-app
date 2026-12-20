@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magnet</title>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+body{font-family:sans-serif;background:#0f0f1a;color:#fff;text-align:center;padding:40px 20px}
+button{background:#7c3aed;color:#fff;border:0;padding:14px 28px;border-radius:12px;font-size:17px}
+a{color:#a78bfa}
+</style>
+</head>
+<body>
+<h1>🧲 Magnet</h1>
+<p>Post offers and discover deals from Pioneers.</p>
+<button id="login">Login with Pi</button>
+<p id="status"></p>
+<p><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms</a></p>
+<script>
+Pi.init({version:"2.0", sandbox:true});
+document.getElementById("login").onclick = async () => {
+  try {
+    const auth = await Pi.authenticate(["username","payments"], p => {});
+    document.getElementById("status").textContent = "Welcome, " + auth.user.username;
+  } catch(e) {
+    document.getElementById("status").textContent = "Login failed: " + e.message;
+  }
+};
+</script>
+</body>
+</html>
