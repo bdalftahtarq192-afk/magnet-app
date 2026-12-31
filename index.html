@@ -6,9 +6,13 @@
 <title>Magnet</title>
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <style>
-body{font-family:sans-serif;background:#0f0f1a;color:#fff;text-align:center;padding:40px 20px}
-button{background:#7c3aed;color:#fff;border:0;padding:14px 28px;border-radius:12px;font-size:17px}
+body{font-family:sans-serif;background:#0f0f1a;color:#fff;margin:0;padding:24px 16px;text-align:center}
+button{background:#7c3aed;color:#fff;border:0;padding:13px 24px;border-radius:12px;font-size:16px;margin:6px}
+input,textarea,select{width:92%;max-width:480px;padding:13px;margin:6px;border-radius:10px;border:1px solid #444;background:#1b1b2e;color:#fff;font-size:16px}
+.card{background:#1b1b2e;border:1px solid #333;border-radius:14px;padding:16px;margin:12px auto;max-width:500px;text-align:left}
+.price{color:#c4b5fd;font-weight:bold;font-size:19px}
 a{color:#a78bfa}
+.small{color:#bbb;font-size:14px}
 </style>
 </head>
 <body>
@@ -16,16 +20,63 @@ a{color:#a78bfa}
 <p>Post offers and discover deals from Pioneers.</p>
 <button id="login">Login with Pi</button>
 <p id="status"></p>
-<p><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms</a></p>
+
+<div id="app" style="display:none">
+<h2>Post an Offer</h2>
+<input id="title" placeholder="Offer title, example: Phone for sale">
+<textarea id="desc" placeholder="Describe your offer"></textarea>
+<input id="price" type="number" placeholder="Price in Pi">
+<select id="cat">
+<option>Electronics</option><option>Services</option><option>Fashion</option><option>Food</option><option>Other</option>
+</select>
+<input id="contact" placeholder="Contact, example: Telegram or phone">
+<br><button id="post">Post Offer</button>
+<p id="msg"></p>
+
+<h2>Latest Deals</h2>
+<input id="search" placeholder="Search deals">
+<div id="list"></div>
+</div>
+
+<p class="small">Magnet lets Pioneers post offers and discover deals. Offers are posted by users, always verify before paying.</p>
+<p><a href="#privacy">Privacy Policy</a> · <a href="#terms">Terms</a></p>
+<div id="privacy" class="card"><b>Privacy Policy</b><p class="small">We only use your Pi username to show who posted an offer. Offers you post are stored on your device in this version. We do not sell your data.</p></div>
+<div id="terms" class="card"><b>Terms</b><p class="small">Post only legal offers. Magnet is not responsible for deals between users. Never share your Pi passphrase with anyone.</p></div>
+
 <script>
-Pi.init({version:"2.0", sandbox:true});
-document.getElementById("login").onclick = async () => {
-  try {
-    const auth = await Pi.authenticate(["username","payments"], p => {});
-    document.getElementById("status").textContent = "Welcome, " + auth.user.username;
-  } catch(e) {
-    document.getElementById("status").textContent = "Login failed: " + e.message;
-  }
+Pi.init({version:"2.0", sandbox:false});
+let user="";
+const sample=[
+{title:"Logo design service",desc:"I design a logo for your Pi app in 24 hours.",price:5,cat:"Services",contact:"Message me on Pi",owner:"Magnet Team"},
+{title:"Phone accessories",desc:"Cases and chargers, delivery in Egypt.",price:3,cat:"Electronics",contact:"Ask in chat",owner:"Magnet Team"}
+];
+function offers(){try{return JSON.parse(localStorage.getItem("magnetOffers"))||[]}catch(e){return[]}}
+function save(o){localStorage.setItem("magnetOffers",JSON.stringify(o))}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){
+ const q=document.getElementById("search").value.toLowerCase();
+ const all=[...offers(),...sample].filter(o=>(o.title+o.desc+o.cat).toLowerCase().includes(q));
+ document.getElementById("list").innerHTML=all.length?all.map((o,i)=>
+ `<div class="card"><h3>${esc(o.title)}</h3><p>${esc(o.desc)}</p><p class="price">${esc(o.price)} Pi</p><p class="small">${esc(o.cat)} · by ${esc(o.owner)}<br>Contact: ${esc(o.contact)}</p>${o.owner===user?`<button onclick="del(${i})">Delete my offer</button>`:""}</div>`).join(""):"<p>No deals found.</p>";
+}
+function del(i){const o=offers();o.splice(i,1);save(o);render()}
+document.getElementById("search").oninput=render;
+document.getElementById("login").onclick=async()=>{
+ try{
+  const auth=await Pi.authenticate(["username","payments"],p=>{});
+  user=auth.user.username;
+  document.getElementById("status").textContent="Welcome, "+user;
+  document.getElementById("app").style.display="block";
+  render();
+ }catch(e){document.getElementById("status").textContent="Login failed: "+e.message}
+};
+document.getElementById("post").onclick=()=>{
+ const o={title:title.value.trim(),desc:desc.value.trim(),price:price.value,cat:cat.value,contact:contact.value.trim(),owner:user};
+ if(!o.title||!o.desc||!o.price||!o.contact){msg.textContent="Please fill all fields.";return}
+ const all=offers();all.unshift(o);save(all);
+ title.value=desc.value=price.value=contact.value="";
+ msg.textContent="Offer posted successfully.";
+ render();
 };
 </script>
 </body>
